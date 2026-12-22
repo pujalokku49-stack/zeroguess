@@ -1,5 +1,5 @@
 import { Request, Response } from 'express';
-import { BriefStatus, Prisma, QuestionStatus, RequestStatus } from '@prisma/client';
+import { BriefStatus, Prisma, QuestionStatus, RequestStatus, Role } from '@prisma/client';
 import { z } from 'zod';
 import { prisma } from '../lib/prisma';
 import { reanalyzeWithAnswers } from '../llm/analyzer';
@@ -37,7 +37,10 @@ export async function listAllRequests(req: Request, res: Response): Promise<void
       : undefined;
 
   const requests = await prisma.projectRequest.findMany({
-    where: statusFilter ? { status: statusFilter } : undefined,
+    where: {
+      ...(statusFilter ? { status: statusFilter } : {}),
+      ...(req.user?.role === Role.DEMO_EMPLOYEE ? { isDemo: true } : {}),
+    },
     orderBy: { updatedAt: 'desc' },
     select: {
       id: true,
@@ -97,8 +100,11 @@ export async function listAllRequests(req: Request, res: Response): Promise<void
 export async function getAdminRequestById(req: Request, res: Response): Promise<void> {
   const id = String(req.params.id);
 
-  const request = await prisma.projectRequest.findUnique({
-    where: { id },
+  const request = await prisma.projectRequest.findFirst({
+    where: {
+      id,
+      ...(req.user?.role === Role.DEMO_EMPLOYEE ? { isDemo: true } : {}),
+    },
     include: {
       client: {
         select: { id: true, name: true, email: true },
@@ -137,10 +143,10 @@ export async function updateBriefContent(req: Request, res: Response): Promise<v
 
   const brief = await prisma.brief.findUnique({
     where: { id: briefId },
-    select: { id: true, status: true },
+    select: { id: true, status: true, request: { select: { isDemo: true } } },
   });
 
-  if (!brief) {
+  if (!brief || (req.user?.role === Role.DEMO_EMPLOYEE && !brief.request.isDemo)) {
     res.status(404).json({ error: 'Brief not found' });
     return;
   }
@@ -167,10 +173,15 @@ export async function sendClarificationQuestions(req: Request, res: Response): P
 
   const brief = await prisma.brief.findUnique({
     where: { id: briefId },
-    select: { id: true, requestId: true, status: true },
+    select: {
+      id: true,
+      requestId: true,
+      status: true,
+      request: { select: { isDemo: true } },
+    },
   });
 
-  if (!brief) {
+  if (!brief || (req.user?.role === Role.DEMO_EMPLOYEE && !brief.request.isDemo)) {
     res.status(404).json({ error: 'Brief not found' });
     return;
   }
@@ -273,6 +284,11 @@ export async function reanalyzeBrief(req: Request, res: Response): Promise<void>
   });
 
   if (!brief) {
+    res.status(404).json({ error: 'Brief not found' });
+    return;
+  }
+
+  if (req.user?.role === Role.DEMO_EMPLOYEE && !brief.request.isDemo) {
     res.status(404).json({ error: 'Brief not found' });
     return;
   }
@@ -380,8 +396,11 @@ export async function reanalyzeBrief(req: Request, res: Response): Promise<void>
 export async function retryAdminRequestAnalysis(req: Request, res: Response): Promise<void> {
   const id = String(req.params.id);
 
-  const request = await prisma.projectRequest.findUnique({
-    where: { id },
+  const request = await prisma.projectRequest.findFirst({
+    where: {
+      id,
+      ...(req.user?.role === Role.DEMO_EMPLOYEE ? { isDemo: true } : {}),
+    },
   });
 
   if (!request) {
@@ -416,10 +435,15 @@ export async function approveBrief(req: Request, res: Response): Promise<void> {
 
   const brief = await prisma.brief.findUnique({
     where: { id: briefId },
-    select: { id: true, requestId: true, status: true },
+    select: {
+      id: true,
+      requestId: true,
+      status: true,
+      request: { select: { isDemo: true } },
+    },
   });
 
-  if (!brief) {
+  if (!brief || (req.user?.role === Role.DEMO_EMPLOYEE && !brief.request.isDemo)) {
     res.status(404).json({ error: 'Brief not found' });
     return;
   }

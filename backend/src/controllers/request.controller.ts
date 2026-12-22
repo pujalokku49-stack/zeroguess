@@ -1,5 +1,5 @@
 import { Request, Response } from 'express';
-import { BriefStatus, Prisma, QuestionStatus, RequestStatus } from '@prisma/client';
+import { BriefStatus, Prisma, QuestionStatus, RequestStatus, Role } from '@prisma/client';
 import { z } from 'zod';
 import { prisma } from '../lib/prisma';
 import { analyzeRequest } from '../llm/analyzer';
@@ -87,6 +87,11 @@ export async function runAndStoreInitialAnalysis(requestId: string, originalText
 }
 
 export async function createRequest(req: Request, res: Response): Promise<void> {
+  if (req.user?.role === Role.DEMO_CLIENT) {
+    res.status(403).json({ error: 'The shared demo client can only use the seeded sample request.' });
+    return;
+  }
+
   const clientId = req.user!.userId;
   const { title, originalText } = req.body as z.infer<typeof createRequestSchema>;
 
@@ -96,6 +101,7 @@ export async function createRequest(req: Request, res: Response): Promise<void> 
       title,
       originalText,
       status: RequestStatus.SUBMITTED,
+      isDemo: false,
     },
   });
 
@@ -133,7 +139,10 @@ export async function listOwnRequests(req: Request, res: Response): Promise<void
   const clientId = req.user!.userId;
 
   const requests = await prisma.projectRequest.findMany({
-    where: { clientId },
+    where: {
+      clientId,
+      ...(req.user?.role === Role.DEMO_CLIENT ? { isDemo: true } : {}),
+    },
     orderBy: { createdAt: 'desc' },
     select: {
       id: true,
@@ -185,7 +194,11 @@ export async function getOwnRequestById(req: Request, res: Response): Promise<vo
   const id = String(req.params.id);
 
   const request = await prisma.projectRequest.findFirst({
-    where: { id, clientId },
+    where: {
+      id,
+      clientId,
+      ...(req.user?.role === Role.DEMO_CLIENT ? { isDemo: true } : {}),
+    },
     select: {
       id: true,
       title: true,
@@ -272,7 +285,11 @@ export async function retryOwnAnalysis(req: Request, res: Response): Promise<voi
   const id = String(req.params.id);
 
   const request = await prisma.projectRequest.findFirst({
-    where: { id, clientId },
+    where: {
+      id,
+      clientId,
+      ...(req.user?.role === Role.DEMO_CLIENT ? { isDemo: true } : {}),
+    },
   });
 
   if (!request) {

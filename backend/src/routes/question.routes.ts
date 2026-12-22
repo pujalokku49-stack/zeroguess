@@ -12,7 +12,7 @@ import {
 
 const router = Router();
 
-router.use(authenticate, requireRole(Role.CLIENT));
+router.use(authenticate, requireRole(Role.CLIENT, Role.DEMO_CLIENT));
 
 router.get('/pending', asyncHandler(listPendingQuestions));
 router.post('/:id/answer', validateBody(answerQuestionSchema), asyncHandler(answerQuestion));

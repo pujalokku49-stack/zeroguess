@@ -12,7 +12,7 @@ import {
 
 const router = Router();
 
-router.use(authenticate, requireRole(Role.EMPLOYEE));
+router.use(authenticate, requireRole(Role.EMPLOYEE, Role.DEMO_EMPLOYEE));
 
 router.get('/requests', asyncHandler(listAllRequests));
 router.get('/requests/:id', asyncHandler(getAdminRequestById));

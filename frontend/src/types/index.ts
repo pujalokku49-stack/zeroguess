@@ -1,4 +1,4 @@
-export type Role = 'CLIENT' | 'EMPLOYEE';
+export type Role = 'CLIENT' | 'EMPLOYEE' | 'DEMO_CLIENT' | 'DEMO_EMPLOYEE';
 
 export type RequestStatus =
   | 'SUBMITTED'

@@ -16,7 +16,7 @@ import {
 
 const router = Router();
 
-router.use(authenticate, requireRole(Role.EMPLOYEE));
+router.use(authenticate, requireRole(Role.EMPLOYEE, Role.DEMO_EMPLOYEE));
 
 router.put('/:id', validateBody(updateBriefSchema), asyncHandler(updateBriefContent));
 router.post(

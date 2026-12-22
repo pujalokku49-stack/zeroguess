@@ -15,7 +15,7 @@ import {
 
 const router = Router();
 
-router.use(authenticate, requireRole(Role.CLIENT));
+router.use(authenticate, requireRole(Role.CLIENT, Role.DEMO_CLIENT));
 
 router.post('/', llmLimiter, validateBody(createRequestSchema), asyncHandler(createRequest));
 router.get('/', asyncHandler(listOwnRequests));

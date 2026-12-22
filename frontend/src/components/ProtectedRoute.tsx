@@ -24,8 +24,15 @@ export function ProtectedRoute({
     return <Navigate to="/login" replace />;
   }
 
-  if (allowedRole && user.role !== allowedRole) {
-    return <Navigate to={user.role === 'EMPLOYEE' ? '/employee' : '/client'} replace />;
+  const isEmployee = user.role === 'EMPLOYEE' || user.role === 'DEMO_EMPLOYEE';
+  const isAllowedRole =
+    !allowedRole ||
+    user.role === allowedRole ||
+    (allowedRole === 'CLIENT' && user.role === 'DEMO_CLIENT') ||
+    (allowedRole === 'EMPLOYEE' && user.role === 'DEMO_EMPLOYEE');
+
+  if (!isAllowedRole) {
+    return <Navigate to={isEmployee ? '/employee' : '/client'} replace />;
   }
 
   return <>{children}</>;

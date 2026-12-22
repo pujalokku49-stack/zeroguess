@@ -12,14 +12,17 @@ import { apiFetch } from '../../api/client';
 import { Layout } from '../../components/Layout';
 import { StatusBadge } from '../../components/StatusBadge';
 import { AnalysisSkeleton, CardListSkeleton } from '../../components/Skeletons';
+import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { ClientRequestSummary } from '../../types';
 
 const EXAMPLE_PROMPT = 'I want a modern website for my business, quickly';
 
 export function ClientDashboard() {
+  const { user } = useAuth();
   const { showToast } = useToast();
   const navigate = useNavigate();
+  const isDemoClient = user?.role === 'DEMO_CLIENT';
 
   const [requests, setRequests] = useState<ClientRequestSummary[]>([]);
   const [loading, setLoading] = useState(true);
@@ -83,15 +86,23 @@ export function ClientDashboard() {
             Submit a project idea, answer clarification questions, and download your approved brief.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => setShowForm((v) => !v)}
-          className="inline-flex items-center gap-2 rounded-lg bg-purple-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-purple-700 transition cursor-pointer"
-        >
-          <Plus className="h-4 w-4" />
-          New Request
-        </button>
+        {!isDemoClient && (
+          <button
+            type="button"
+            onClick={() => setShowForm((v) => !v)}
+            className="inline-flex items-center gap-2 rounded-lg bg-purple-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-purple-700 transition cursor-pointer"
+          >
+            <Plus className="h-4 w-4" />
+            New Request
+          </button>
+        )}
       </div>
+
+      {isDemoClient && (
+        <p className="mt-4 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-900">
+          Demo account: this shared login is limited to the fictional sample request.
+        </p>
+      )}
 
       {/* Pending questions banner */}
       {pendingTotal > 0 && (
@@ -106,7 +117,7 @@ export function ClientDashboard() {
       )}
 
       {/* New Request Form */}
-      {showForm && (
+      {showForm && !isDemoClient && (
         <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-lg font-bold text-slate-900">Submit a New Project Request</h2>
@@ -196,19 +207,23 @@ export function ClientDashboard() {
             <Inbox className="mx-auto h-10 w-10 text-slate-400" />
             <h3 className="mt-4 text-base font-semibold text-slate-900">No project requests yet</h3>
             <p className="mt-1 text-sm text-slate-500">
-              Submit your first request in natural language to get started.
+              {isDemoClient
+                ? 'The shared demo account is limited to the seeded fictional sample request.'
+                : 'Submit your first request in natural language to get started.'}
             </p>
-            <button
-              type="button"
-              onClick={() => {
-                setShowForm(true);
-                applyExample();
-              }}
-              className="mt-5 inline-flex items-center gap-2 rounded-lg bg-purple-600 px-4 py-2 text-sm font-semibold text-white hover:bg-purple-700 transition cursor-pointer"
-            >
-              <Sparkles className="h-4 w-4" />
-              Try Example Request
-            </button>
+            {!isDemoClient && (
+              <button
+                type="button"
+                onClick={() => {
+                  setShowForm(true);
+                  applyExample();
+                }}
+                className="mt-5 inline-flex items-center gap-2 rounded-lg bg-purple-600 px-4 py-2 text-sm font-semibold text-white hover:bg-purple-700 transition cursor-pointer"
+              >
+                <Sparkles className="h-4 w-4" />
+                Try Example Request
+              </button>
+            )}
           </div>
         ) : (
           <div className="space-y-3">

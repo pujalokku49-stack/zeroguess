@@ -5,6 +5,7 @@ import { apiFetch } from '../../api/client';
 import { Layout } from '../../components/Layout';
 import { StatusBadge } from '../../components/StatusBadge';
 import { CardListSkeleton } from '../../components/Skeletons';
+import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { AdminRequestSummary, RequestStatus } from '../../types';
 
@@ -18,6 +19,7 @@ const STATUS_FILTERS: Array<{ value: 'ALL' | RequestStatus; label: string }> = [
 ];
 
 export function EmployeeDashboard() {
+  const { user } = useAuth();
   const { showToast } = useToast();
   const [requests, setRequests] = useState<AdminRequestSummary[]>([]);
   const [filter, setFilter] = useState<'ALL' | RequestStatus>('ALL');
@@ -49,6 +51,11 @@ export function EmployeeDashboard() {
           Review AI-structured briefs, verify verbatim quotes, send clarification questions, and
           approve finalized scopes.
         </p>
+        {user?.role === 'DEMO_EMPLOYEE' && (
+          <p className="mt-3 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-900">
+            Demo employee access is limited to fictional sample requests.
+          </p>
+        )}
       </div>
 
       {/* Status Filters */}

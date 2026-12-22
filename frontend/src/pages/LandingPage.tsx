@@ -12,7 +12,11 @@ import { useAuth } from '../context/AuthContext';
 
 export function LandingPage() {
   const { user } = useAuth();
-  const dashboardPath = user ? (user.role === 'EMPLOYEE' ? '/employee' : '/client') : '/register';
+  const dashboardPath = user
+    ? user.role === 'EMPLOYEE' || user.role === 'DEMO_EMPLOYEE'
+      ? '/employee'
+      : '/client'
+    : '/register';
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">

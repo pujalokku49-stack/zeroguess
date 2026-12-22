@@ -29,7 +29,7 @@ export function LoginPage() {
     try {
       const user = await login(email, password);
       showToast(`Welcome back, ${user.name}!`, 'success');
-      navigate(user.role === 'EMPLOYEE' ? '/employee' : '/client');
+      navigate(user.role === 'EMPLOYEE' || user.role === 'DEMO_EMPLOYEE' ? '/employee' : '/client');
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Login failed', 'error');
     } finally {

@@ -1,5 +1,5 @@
 import { Request, Response } from 'express';
-import { BriefStatus, QuestionStatus, RequestStatus } from '@prisma/client';
+import { BriefStatus, QuestionStatus, RequestStatus, Role } from '@prisma/client';
 import { z } from 'zod';
 import { prisma } from '../lib/prisma';
 
@@ -21,6 +21,7 @@ export async function listPendingQuestions(req: Request, res: Response): Promise
       brief: {
         request: {
           clientId,
+          ...(req.user?.role === Role.DEMO_CLIENT ? { isDemo: true } : {}),
         },
       },
     },
@@ -77,6 +78,7 @@ export async function answerQuestion(req: Request, res: Response): Promise<void>
       brief: {
         request: {
           clientId,
+          ...(req.user?.role === Role.DEMO_CLIENT ? { isDemo: true } : {}),
         },
       },
     },

@@ -17,7 +17,13 @@ export function Layout({ children }: { children: ReactNode }) {
       <header className="no-print sticky top-0 z-30 border-b border-slate-200 bg-white/90 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
           <Link
-            to={user ? (user.role === 'EMPLOYEE' ? '/employee' : '/client') : '/'}
+            to={
+              user
+                ? user.role === 'EMPLOYEE' || user.role === 'DEMO_EMPLOYEE'
+                  ? '/employee'
+                  : '/client'
+                : '/'
+            }
             className="flex items-center gap-2.5 font-bold tracking-tight text-slate-900"
           >
             <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-purple-600 text-white shadow-sm">
@@ -32,7 +38,13 @@ export function Layout({ children }: { children: ReactNode }) {
             {user ? (
               <>
                 <span className="hidden sm:inline-flex items-center rounded-full bg-purple-50 border border-purple-200 px-2.5 py-0.5 text-xs font-semibold text-purple-700">
-                  {user.role === 'EMPLOYEE' ? 'Employee / PM' : 'Client'}
+                  {user.role === 'EMPLOYEE'
+                    ? 'Employee / PM'
+                    : user.role === 'DEMO_EMPLOYEE'
+                      ? 'Demo Employee'
+                      : user.role === 'DEMO_CLIENT'
+                        ? 'Demo Client'
+                        : 'Client'}
                 </span>
                 <span className="hidden md:inline text-sm font-medium text-slate-700">
                   {user.name}

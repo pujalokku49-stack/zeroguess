@@ -63,35 +63,82 @@ async function main() {
     console.log('Private employee account provisioned.');
   }
 
+  const demoEmployeeEmail = process.env.DEMO_EMPLOYEE_EMAIL?.trim();
+  const demoEmployeePassword = process.env.DEMO_EMPLOYEE_PASSWORD;
+  if (Boolean(demoEmployeeEmail) !== Boolean(demoEmployeePassword)) {
+    throw new Error('Set both DEMO_EMPLOYEE_EMAIL and DEMO_EMPLOYEE_PASSWORD.');
+  }
+
+  if (demoEmployeeEmail && demoEmployeePassword) {
+    const demoCredentials = employeeBootstrapSchema.safeParse({
+      email: demoEmployeeEmail,
+      password: demoEmployeePassword,
+    });
+    if (!demoCredentials.success) {
+      throw new Error('Demo employee email or password is invalid.');
+    }
+
+    const existingDemoUser = await prisma.user.findUnique({
+      where: { email: demoCredentials.data.email },
+    });
+    if (existingDemoUser && existingDemoUser.role !== Role.DEMO_EMPLOYEE) {
+      throw new Error('Demo employee email is already used by another account.');
+    }
+
+    const passwordHash = await bcrypt.hash(demoCredentials.data.password, BCRYPT_ROUNDS);
+    await prisma.user.upsert({
+      where: { email: demoCredentials.data.email },
+      update: { passwordHash },
+      create: {
+        name: 'Judge Demo Employee',
+        email: demoCredentials.data.email,
+        passwordHash,
+        role: Role.DEMO_EMPLOYEE,
+      },
+    });
+    console.log('Fictional-data demo employee provisioned.');
+  }
+
   const clientPasswordHash = await bcrypt.hash('Password123!', BCRYPT_ROUNDS);
 
   const client = await prisma.user.upsert({
     where: { email: 'client@zeroguess.dev' },
-    update: {},
+    update: {
+      role: process.env.NODE_ENV === 'production' ? Role.DEMO_CLIENT : Role.CLIENT,
+    },
     create: {
       name: 'Jordan Lee',
       email: 'client@zeroguess.dev',
       passwordHash: clientPasswordHash,
-      role: Role.CLIENT,
+      role: process.env.NODE_ENV === 'production' ? Role.DEMO_CLIENT : Role.CLIENT,
     },
   });
 
+  const sampleTitle = 'Modern business website';
+  const sampleOriginalText = 'I want a modern website for my business, quickly';
   const existingRequest = await prisma.projectRequest.findFirst({
     where: {
       clientId: client.id,
-      title: 'Modern business website',
+      title: sampleTitle,
+      originalText: sampleOriginalText,
     },
   });
 
-  if (!existingRequest) {
-    const originalText = 'I want a modern website for my business, quickly';
-
+  if (existingRequest) {
+    if (!existingRequest.isDemo) {
+      await prisma.projectRequest.update({
+        where: { id: existingRequest.id },
+        data: { isDemo: true },
+      });
+    }
+  } else {
     const request = await prisma.projectRequest.create({
       data: {
         clientId: client.id,
-        title: 'Modern business website',
-        originalText,
+        title: sampleTitle,
+        originalText: sampleOriginalText,
         status: RequestStatus.ANALYZED,
+        isDemo: true,
       },
     });
 

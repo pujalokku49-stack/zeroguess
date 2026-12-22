@@ -52,7 +52,7 @@ For a one-command demo setup, run `npm run demo` after PostgreSQL and `backend/.
 
 ## Demo Accounts
 
-For local development only; do not use these credentials in production. Both local accounts use `Password123!`. Production seeding does not create the employee demo account, and public registration always creates a client account.
+For local development only; do not use these credentials in production. Both local accounts use `Password123!`. Public registration always creates a client account.
 
 | Role | Email |
 |---|---|
@@ -61,9 +61,9 @@ For local development only; do not use these credentials in production. Both loc
 
 The seed creates a sample request: "I want a modern website for my business, quickly".
 
-Public registration always creates client accounts. To provision an employee in production, set `BOOTSTRAP_EMPLOYEE_EMAIL` and `BOOTSTRAP_EMPLOYEE_PASSWORD` as private backend environment variables, then run the seed. Use a password of at least 16 characters. After the account is created, remove both bootstrap variables; the employee account remains available for login.
+Public registration always creates client accounts. To provision a private employee in production, set `BOOTSTRAP_EMPLOYEE_EMAIL` and `BOOTSTRAP_EMPLOYEE_PASSWORD` as private backend environment variables, then run the seed. Use a password of at least 16 characters. After the account is created, remove both bootstrap variables; the employee account remains available for login.
 
-For a judge-facing employee demo, use a separate Vercel project, Render service, and Neon database containing only fictional demo data. Set `VITE_DEMO_EMPLOYEE_EMAIL` and `VITE_DEMO_EMPLOYEE_PASSWORD` in that Vercel project's build environment to show the employee autofill button. These `VITE_` values are included in public frontend assets and are not secrets; never set them on the production client site or point the demo service at the production database. Provision the demo employee in the isolated database using the backend bootstrap variables above, then remove the backend bootstrap variables after seeding.
+In production, the public demo login uses `DEMO_CLIENT` and `DEMO_EMPLOYEE` accounts. These shared demo accounts can access only requests marked as fictional demo data; the demo client cannot create requests. To enable employee autofill, set `VITE_DEMO_EMPLOYEE_EMAIL` and `VITE_DEMO_EMPLOYEE_PASSWORD` in Vercel, and set matching `DEMO_EMPLOYEE_EMAIL` and `DEMO_EMPLOYEE_PASSWORD` values as private Render environment variables so the seed can provision the restricted account. Use a demo password of at least 16 characters. The `VITE_` credentials are included in public frontend assets and are not secrets. The API enforces that the demo employee can only view or change requests with `isDemo=true`; normal client submissions are never marked as demo data. Remove the backend demo employee variables after provisioning.
 
 ## Demo Flow
 
