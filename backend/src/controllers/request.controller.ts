@@ -87,11 +87,6 @@ export async function runAndStoreInitialAnalysis(requestId: string, originalText
 }
 
 export async function createRequest(req: Request, res: Response): Promise<void> {
-  if (req.user?.role === Role.DEMO_CLIENT) {
-    res.status(403).json({ error: 'The shared demo client can only use the seeded sample request.' });
-    return;
-  }
-
   const clientId = req.user!.userId;
   const { title, originalText } = req.body as z.infer<typeof createRequestSchema>;
 
@@ -101,7 +96,7 @@ export async function createRequest(req: Request, res: Response): Promise<void> 
       title,
       originalText,
       status: RequestStatus.SUBMITTED,
-      isDemo: false,
+      isDemo: req.user?.role === Role.DEMO_CLIENT,
     },
   });
 

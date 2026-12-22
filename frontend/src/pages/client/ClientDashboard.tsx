@@ -86,21 +86,21 @@ export function ClientDashboard() {
             Submit a project idea, answer clarification questions, and download your approved brief.
           </p>
         </div>
-        {!isDemoClient && (
-          <button
-            type="button"
-            onClick={() => setShowForm((v) => !v)}
-            className="inline-flex items-center gap-2 rounded-lg bg-purple-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-purple-700 transition cursor-pointer"
-          >
-            <Plus className="h-4 w-4" />
-            New Request
-          </button>
-        )}
+        <button
+          type="button"
+          onClick={() => setShowForm((v) => !v)}
+          className="inline-flex items-center gap-2 rounded-lg bg-purple-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-purple-700 transition cursor-pointer"
+        >
+          <Plus className="h-4 w-4" />
+          New Request
+        </button>
       </div>
 
       {isDemoClient && (
-        <p className="mt-4 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-900">
-          Demo account: this shared login is limited to the fictional sample request.
+        <p className="mt-4 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950">
+          <strong>Shared demo account:</strong> requests and answers entered here are visible to
+          anyone using the demo client or employee login. Use fictional information only; do not
+          enter personal, confidential, or real project details.
         </p>
       )}
 
@@ -117,7 +117,7 @@ export function ClientDashboard() {
       )}
 
       {/* New Request Form */}
-      {showForm && !isDemoClient && (
+      {showForm && (
         <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-lg font-bold text-slate-900">Submit a New Project Request</h2>
@@ -211,19 +211,17 @@ export function ClientDashboard() {
                 ? 'The shared demo account is limited to the seeded fictional sample request.'
                 : 'Submit your first request in natural language to get started.'}
             </p>
-            {!isDemoClient && (
-              <button
-                type="button"
-                onClick={() => {
-                  setShowForm(true);
-                  applyExample();
-                }}
-                className="mt-5 inline-flex items-center gap-2 rounded-lg bg-purple-600 px-4 py-2 text-sm font-semibold text-white hover:bg-purple-700 transition cursor-pointer"
-              >
-                <Sparkles className="h-4 w-4" />
-                Try Example Request
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={() => {
+                setShowForm(true);
+                applyExample();
+              }}
+              className="mt-5 inline-flex items-center gap-2 rounded-lg bg-purple-600 px-4 py-2 text-sm font-semibold text-white hover:bg-purple-700 transition cursor-pointer"
+            >
+              <Sparkles className="h-4 w-4" />
+              Try Example Request
+            </button>
           </div>
         ) : (
           <div className="space-y-3">
