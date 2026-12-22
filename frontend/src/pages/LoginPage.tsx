@@ -92,9 +92,9 @@ export function LoginPage() {
 
         <div className="mt-6 border-t border-slate-200 pt-5">
           <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-            Quick Demo Accounts
+            Demo Login
           </p>
-          <div className="mt-2.5 grid grid-cols-2 gap-2">
+          <div className={`mt-2.5 grid gap-2 ${import.meta.env.DEV ? 'grid-cols-2' : 'grid-cols-1'}`}>
             <button
               type="button"
               onClick={() => fillDemo('CLIENT')}
@@ -102,13 +102,15 @@ export function LoginPage() {
             >
               Fill Client Demo
             </button>
-            <button
-              type="button"
-              onClick={() => fillDemo('EMPLOYEE')}
-              className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-purple-50 hover:border-purple-200 hover:text-purple-700 transition cursor-pointer"
-            >
-              Fill Employee Demo
-            </button>
+            {import.meta.env.DEV && (
+              <button
+                type="button"
+                onClick={() => fillDemo('EMPLOYEE')}
+                className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-purple-50 hover:border-purple-200 hover:text-purple-700 transition cursor-pointer"
+              >
+                Fill Employee Demo
+              </button>
+            )}
           </div>
         </div>
 

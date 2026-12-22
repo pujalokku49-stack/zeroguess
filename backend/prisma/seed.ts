@@ -7,19 +7,22 @@ const prisma = new PrismaClient();
 const BCRYPT_ROUNDS = 10;
 
 async function main() {
-  const employeePasswordHash = await bcrypt.hash('Password123!', BCRYPT_ROUNDS);
-  const clientPasswordHash = await bcrypt.hash('Password123!', BCRYPT_ROUNDS);
+  if (process.env.NODE_ENV !== 'production') {
+    const employeePasswordHash = await bcrypt.hash('Password123!', BCRYPT_ROUNDS);
 
-  const employee = await prisma.user.upsert({
-    where: { email: 'employee@zeroguess.dev' },
-    update: {},
-    create: {
-      name: 'Alex Morgan (PM)',
-      email: 'employee@zeroguess.dev',
-      passwordHash: employeePasswordHash,
-      role: Role.EMPLOYEE,
-    },
-  });
+    await prisma.user.upsert({
+      where: { email: 'employee@zeroguess.dev' },
+      update: {},
+      create: {
+        name: 'Alex Morgan (PM)',
+        email: 'employee@zeroguess.dev',
+        passwordHash: employeePasswordHash,
+        role: Role.EMPLOYEE,
+      },
+    });
+  }
+
+  const clientPasswordHash = await bcrypt.hash('Password123!', BCRYPT_ROUNDS);
 
   const client = await prisma.user.upsert({
     where: { email: 'client@zeroguess.dev' },
@@ -154,7 +157,6 @@ async function main() {
   }
 
   console.log('Seed completed:', {
-    employee: { id: employee.id, email: employee.email, role: employee.role },
     client: { id: client.id, email: client.email, role: client.role },
   });
 }

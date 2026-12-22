@@ -52,7 +52,7 @@ For a one-command demo setup, run `npm run demo` after PostgreSQL and `backend/.
 
 ## Demo Accounts
 
-For local demo use only; do not use these credentials in production. Both accounts use `Password123!`.
+For local development only; do not use these credentials in production. Both local accounts use `Password123!`. Production seeding does not create the employee demo account.
 
 | Role | Email |
 |---|---|
