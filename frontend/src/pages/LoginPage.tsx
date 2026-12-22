@@ -8,6 +8,16 @@ export function LoginPage() {
   const { login } = useAuth();
   const { showToast } = useToast();
   const navigate = useNavigate();
+  const employeeDemoCredentials =
+    import.meta.env.DEV
+      ? { email: 'employee@zeroguess.dev', password: 'Password123!' }
+      : import.meta.env.VITE_DEMO_EMPLOYEE_EMAIL &&
+          import.meta.env.VITE_DEMO_EMPLOYEE_PASSWORD
+        ? {
+            email: import.meta.env.VITE_DEMO_EMPLOYEE_EMAIL,
+            password: import.meta.env.VITE_DEMO_EMPLOYEE_PASSWORD,
+          }
+        : null;
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -28,8 +38,13 @@ export function LoginPage() {
   }
 
   function fillDemo(role: 'CLIENT' | 'EMPLOYEE') {
-    setEmail(role === 'CLIENT' ? 'client@zeroguess.dev' : 'employee@zeroguess.dev');
-    setPassword('Password123!');
+    if (role === 'CLIENT') {
+      setEmail('client@zeroguess.dev');
+      setPassword('Password123!');
+    } else if (employeeDemoCredentials) {
+      setEmail(employeeDemoCredentials.email);
+      setPassword(employeeDemoCredentials.password);
+    }
   }
 
   return (
@@ -94,7 +109,7 @@ export function LoginPage() {
           <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
             Demo Login
           </p>
-          <div className={`mt-2.5 grid gap-2 ${import.meta.env.DEV ? 'grid-cols-2' : 'grid-cols-1'}`}>
+          <div className={`mt-2.5 grid gap-2 ${employeeDemoCredentials ? 'grid-cols-2' : 'grid-cols-1'}`}>
             <button
               type="button"
               onClick={() => fillDemo('CLIENT')}
@@ -102,7 +117,7 @@ export function LoginPage() {
             >
               Fill Client Demo
             </button>
-            {import.meta.env.DEV && (
+            {employeeDemoCredentials && (
               <button
                 type="button"
                 onClick={() => fillDemo('EMPLOYEE')}

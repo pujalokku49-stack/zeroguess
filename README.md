@@ -63,6 +63,8 @@ The seed creates a sample request: "I want a modern website for my business, qui
 
 Public registration always creates client accounts. To provision an employee in production, set `BOOTSTRAP_EMPLOYEE_EMAIL` and `BOOTSTRAP_EMPLOYEE_PASSWORD` as private backend environment variables, then run the seed. Use a password of at least 16 characters. After the account is created, remove both bootstrap variables; the employee account remains available for login.
 
+For a judge-facing employee demo, use a separate Vercel project, Render service, and Neon database containing only fictional demo data. Set `VITE_DEMO_EMPLOYEE_EMAIL` and `VITE_DEMO_EMPLOYEE_PASSWORD` in that Vercel project's build environment to show the employee autofill button. These `VITE_` values are included in public frontend assets and are not secrets; never set them on the production client site or point the demo service at the production database. Provision the demo employee in the isolated database using the backend bootstrap variables above, then remove the backend bootstrap variables after seeding.
+
 ## Demo Flow
 
 1. Register or log in as the employee.
