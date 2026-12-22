@@ -1,9 +1,8 @@
 import { FormEvent, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Sparkles, Briefcase, User as UserIcon } from 'lucide-react';
+import { Sparkles } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
-import { Role } from '../types';
 
 export function RegisterPage() {
   const { register } = useAuth();
@@ -13,16 +12,15 @@ export function RegisterPage() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [role, setRole] = useState<Role>('CLIENT');
   const [submitting, setSubmitting] = useState(false);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setSubmitting(true);
     try {
-      const user = await register(name, email, password, role);
+      await register(name, email, password);
       showToast('Account created successfully!', 'success');
-      navigate(user.role === 'EMPLOYEE' ? '/employee' : '/client');
+      navigate('/client');
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Registration failed', 'error');
     } finally {
@@ -44,42 +42,10 @@ export function RegisterPage() {
 
         <h1 className="mt-6 text-2xl font-bold text-slate-900">Create your account</h1>
         <p className="mt-1 text-sm text-slate-600">
-          Choose a role to explore the ZeroGuess demo workflow.
+          Create a client account to submit project requests and answer clarifications.
         </p>
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
-          <div>
-            <span className="block text-sm font-medium text-slate-700 mb-2">Role (Demo)</span>
-            <div className="grid grid-cols-2 gap-3">
-              <button
-                type="button"
-                onClick={() => setRole('CLIENT')}
-                className={`flex flex-col items-start rounded-xl border p-3 text-left transition cursor-pointer ${
-                  role === 'CLIENT'
-                    ? 'border-purple-600 bg-purple-50 text-purple-900 ring-1 ring-purple-600'
-                    : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
-                }`}
-              >
-                <UserIcon className="h-4 w-4 mb-1.5 text-purple-600" />
-                <span className="text-sm font-semibold">Client</span>
-                <span className="text-xs text-slate-500">Submit & clarify</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setRole('EMPLOYEE')}
-                className={`flex flex-col items-start rounded-xl border p-3 text-left transition cursor-pointer ${
-                  role === 'EMPLOYEE'
-                    ? 'border-purple-600 bg-purple-50 text-purple-900 ring-1 ring-purple-600'
-                    : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
-                }`}
-              >
-                <Briefcase className="h-4 w-4 mb-1.5 text-purple-600" />
-                <span className="text-sm font-semibold">Employee / PM</span>
-                <span className="text-xs text-slate-500">Review & approve</span>
-              </button>
-            </div>
-          </div>
-
           <div>
             <label htmlFor="name" className="block text-sm font-medium text-slate-700">
               Full Name

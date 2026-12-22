@@ -15,8 +15,6 @@ export const registerSchema = z.object({
     .string()
     .min(8, 'Password must be at least 8 characters')
     .max(128),
-  // Demo allows choosing CLIENT or EMPLOYEE at registration
-  role: z.nativeEnum(Role).optional().default(Role.CLIENT),
 });
 
 export const loginSchema = z.object({
@@ -37,7 +35,7 @@ function signToken(user: { id: string; email: string; role: Role }): string {
 }
 
 export async function register(req: Request, res: Response): Promise<void> {
-  const { name, email, password, role } = req.body as z.infer<typeof registerSchema>;
+  const { name, email, password } = req.body as z.infer<typeof registerSchema>;
 
   const existing = await prisma.user.findUnique({ where: { email } });
   if (existing) {
@@ -47,7 +45,7 @@ export async function register(req: Request, res: Response): Promise<void> {
 
   const passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS);
   const user = await prisma.user.create({
-    data: { name, email, passwordHash, role },
+    data: { name, email, passwordHash, role: Role.CLIENT },
     select: { id: true, name: true, email: true, role: true, createdAt: true },
   });
 

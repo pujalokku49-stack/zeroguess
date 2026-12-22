@@ -1,12 +1,12 @@
 import { createContext, ReactNode, useContext, useEffect, useState } from 'react';
 import { apiFetch, getStoredToken, setStoredToken } from '../api/client';
-import { Role, User } from '../types';
+import { User } from '../types';
 
 interface AuthContextValue {
   user: User | null;
   loading: boolean;
   login: (email: string, password: string) => Promise<User>;
-  register: (name: string, email: string, password: string, role: Role) => Promise<User>;
+  register: (name: string, email: string, password: string) => Promise<User>;
   logout: () => void;
 }
 
@@ -42,15 +42,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return res.user;
   }
 
-  async function register(
-    name: string,
-    email: string,
-    password: string,
-    role: Role
-  ): Promise<User> {
+  async function register(name: string, email: string, password: string): Promise<User> {
     const res = await apiFetch<{ token: string; user: User }>('/api/auth/register', {
       method: 'POST',
-      body: JSON.stringify({ name, email, password, role }),
+      body: JSON.stringify({ name, email, password }),
     });
     setStoredToken(res.token);
     setUser(res.user);
