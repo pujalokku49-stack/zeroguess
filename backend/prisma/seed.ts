@@ -1,10 +1,15 @@
 import 'dotenv/config';
 import bcrypt from 'bcrypt';
 import { PrismaClient, Role, RequestStatus, BriefStatus, QuestionStatus } from '@prisma/client';
+import { z } from 'zod';
 
 const prisma = new PrismaClient();
 
 const BCRYPT_ROUNDS = 10;
+const employeeBootstrapSchema = z.object({
+  email: z.string().trim().email().max(160).transform((email) => email.toLowerCase()),
+  password: z.string().min(16).max(128),
+});
 
 async function main() {
   if (process.env.NODE_ENV !== 'production') {
@@ -20,6 +25,42 @@ async function main() {
         role: Role.EMPLOYEE,
       },
     });
+  }
+
+  const bootstrapEmail = process.env.BOOTSTRAP_EMPLOYEE_EMAIL?.trim();
+  const bootstrapPassword = process.env.BOOTSTRAP_EMPLOYEE_PASSWORD;
+  if (Boolean(bootstrapEmail) !== Boolean(bootstrapPassword)) {
+    throw new Error('Set both BOOTSTRAP_EMPLOYEE_EMAIL and BOOTSTRAP_EMPLOYEE_PASSWORD.');
+  }
+
+  if (bootstrapEmail && bootstrapPassword) {
+    const employeeCredentials = employeeBootstrapSchema.safeParse({
+      email: bootstrapEmail,
+      password: bootstrapPassword,
+    });
+    if (!employeeCredentials.success) {
+      throw new Error('Employee bootstrap email or password is invalid.');
+    }
+
+    const existingEmployee = await prisma.user.findUnique({
+      where: { email: employeeCredentials.data.email },
+    });
+    if (existingEmployee && existingEmployee.role !== Role.EMPLOYEE) {
+      throw new Error('Bootstrap email is already used by a non-employee account.');
+    }
+
+    const passwordHash = await bcrypt.hash(employeeCredentials.data.password, BCRYPT_ROUNDS);
+    await prisma.user.upsert({
+      where: { email: employeeCredentials.data.email },
+      update: { passwordHash },
+      create: {
+        name: 'Employee / PM',
+        email: employeeCredentials.data.email,
+        passwordHash,
+        role: Role.EMPLOYEE,
+      },
+    });
+    console.log('Private employee account provisioned.');
   }
 
   const clientPasswordHash = await bcrypt.hash('Password123!', BCRYPT_ROUNDS);

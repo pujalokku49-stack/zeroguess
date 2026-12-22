@@ -61,6 +61,8 @@ For local development only; do not use these credentials in production. Both loc
 
 The seed creates a sample request: "I want a modern website for my business, quickly".
 
+Public registration always creates client accounts. To provision an employee in production, set `BOOTSTRAP_EMPLOYEE_EMAIL` and `BOOTSTRAP_EMPLOYEE_PASSWORD` as private backend environment variables, then run the seed. Use a password of at least 16 characters. After the account is created, remove both bootstrap variables; the employee account remains available for login.
+
 ## Demo Flow
 
 1. Register or log in as the employee.
