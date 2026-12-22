@@ -1,0 +1,113 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  CLIENT
+  EMPLOYEE
+}
+
+enum RequestStatus {
+  SUBMITTED
+  ANALYZED
+  ANALYSIS_FAILED
+  AWAITING_CLIENT
+  UNDER_REVIEW
+  APPROVED
+}
+
+enum BriefStatus {
+  DRAFT
+  AWAITING_CLIENT
+  READY_FOR_REVIEW
+  APPROVED
+}
+
+enum QuestionStatus {
+  PENDING
+  ANSWERED
+}
+
+model User {
+  id           String   @id @default(uuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         Role     @default(CLIENT)
+  createdAt    DateTime @default(now())
+
+  requests        ProjectRequest[]        @relation("ClientRequests")
+  approvedBriefs  Brief[]                 @relation("ApprovedBy")
+  askedQuestions  ClarificationQuestion[] @relation("AskedBy")
+
+  @@index([role])
+}
+
+model ProjectRequest {
+  id           String        @id @default(uuid())
+  clientId     String
+  title        String
+  // originalText is immutable after creation and never modified by update endpoints
+  originalText String
+  status       RequestStatus @default(SUBMITTED)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  client User    @relation("ClientRequests", fields: [clientId], references: [id], onDelete: Cascade)
+  briefs Brief[]
+
+  @@index([clientId])
+  @@index([status])
+}
+
+model Brief {
+  id           String      @id @default(uuid())
+  requestId    String
+  version      Int         @default(1)
+  content      Json
+  status       BriefStatus @default(DRAFT)
+  approvedById String?
+  approvedAt   DateTime?
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  request    ProjectRequest          @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  approvedBy User?                   @relation("ApprovedBy", fields: [approvedById], references: [id], onDelete: SetNull)
+  questions  ClarificationQuestion[]
+
+  @@unique([requestId, version])
+  @@index([requestId])
+  @@index([status])
+}
+
+model ClarificationQuestion {
+  id            String         @id @default(uuid())
+  briefId       String
+  question      String
+  relatedItemId String
+  status        QuestionStatus @default(PENDING)
+  // null when AI-suggested and not yet sent to the client
+  askedById     String?
+  createdAt     DateTime       @default(now())
+
+  brief    Brief                  @relation(fields: [briefId], references: [id], onDelete: Cascade)
+  askedBy  User?                  @relation("AskedBy", fields: [askedById], references: [id], onDelete: SetNull)
+  response ClarificationResponse?
+
+  @@index([briefId])
+  @@index([status])
+}
+
+model ClarificationResponse {
+  id         String   @id @default(uuid())
+  questionId String   @unique
+  answerText String
+  answeredAt DateTime @default(now())
+
+  question ClarificationQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+}
