@@ -52,7 +52,7 @@ For a one-command demo setup, run `npm run demo` after PostgreSQL and `backend/.
 
 ## Demo Accounts
 
-Both accounts use `Password123!`.
+For local demo use only; do not use these credentials in production. Both accounts use `Password123!`.
 
 | Role | Email |
 |---|---|
@@ -83,8 +83,9 @@ It requires `GEMINI_API_KEY` in `backend/.env`. The provider can be swapped thro
 
 ## API Overview
 
-All endpoints accept and return JSON and require JWT authentication unless noted.
+Endpoints accept and return JSON. All endpoints require JWT authentication except `GET /api/health`, `POST /api/auth/register`, and `POST /api/auth/login`.
 
+- `GET /api/health`
 - `POST /api/auth/register`
 - `POST /api/auth/login`
 - `GET /api/auth/me`
