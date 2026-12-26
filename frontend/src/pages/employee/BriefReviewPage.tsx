@@ -8,6 +8,8 @@ import {
   AlertTriangle,
   RefreshCw,
   ClipboardCheck,
+  GitCompare,
+  GitBranchPlus,
 } from 'lucide-react';
 import { apiFetch } from '../../api/client';
 import { Layout } from '../../components/Layout';
@@ -17,6 +19,10 @@ import { BriefPrintable } from '../../components/BriefPrintable';
 import { SourceQuoteViewer } from '../../components/employee/SourceQuoteViewer';
 import { BucketColumns } from '../../components/employee/BucketColumns';
 import { QuestionSelector } from '../../components/employee/QuestionSelector';
+import { StructuredBriefPanel } from '../../components/employee/StructuredBriefPanel';
+import { RiskAnalysisPanel } from '../../components/employee/RiskAnalysisPanel';
+import { VersionDiffModal } from '../../components/employee/VersionDiffModal';
+import { computeCompletenessScore } from '../../lib/completeness';
 import { useToast } from '../../context/ToastContext';
 import { AdminRequestDetailData, BriefContent, BriefData } from '../../types';
 
@@ -39,6 +45,39 @@ export function BriefReviewPage() {
   const [retrying, setRetrying] = useState(false);
   const [showApproveModal, setShowApproveModal] = useState(false);
   const [approving, setApproving] = useState(false);
+  const [showDiffModal, setShowDiffModal] = useState(false);
+  const [showNewVersionModal, setShowNewVersionModal] = useState(false);
+  const [changeSummary, setChangeSummary] = useState('');
+  const [creatingVersion, setCreatingVersion] = useState(false);
+
+  async function handleCreateNewVersion() {
+    if (!activeBrief || !draftContent) return;
+    if (changeSummary.trim().length < 3) {
+      showToast('Please describe what changed in at least 3 characters.', 'error');
+      return;
+    }
+    setCreatingVersion(true);
+    try {
+      const res = await apiFetch<{ message: string; brief: BriefData }>(
+        `/api/briefs/${activeBrief.id}/versions`,
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            content: draftContent,
+            changeSummary: changeSummary.trim(),
+          }),
+        }
+      );
+      showToast(res.message, 'success');
+      setShowNewVersionModal(false);
+      setChangeSummary('');
+      await loadDetail(res.brief.id);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Failed to create version', 'error');
+    } finally {
+      setCreatingVersion(false);
+    }
+  }
 
   async function loadDetail(focusBriefId?: string) {
     if (!id) return;
@@ -215,12 +254,17 @@ export function BriefReviewPage() {
             <div className="flex flex-wrap items-center gap-2.5">
               <h1 className="text-2xl font-bold text-slate-900">{request.title}</h1>
               <StatusBadge status={request.status} />
+              {draftContent && (
+                <span className="inline-flex items-center rounded-full border border-purple-200 bg-purple-50 px-2.5 py-0.5 text-xs font-bold text-purple-700">
+                  {computeCompletenessScore(draftContent).score}% Complete
+                </span>
+              )}
             </div>
             <p className="mt-1 text-xs text-slate-500">
               Client: <span className="font-medium text-slate-700">{request.client.name}</span> (
               {request.client.email}) · Submitted {new Date(request.createdAt).toLocaleString()}
             </p>
-            {request.briefs.length > 1 && (
+            {request.briefs.length > 0 && (
               <div className="mt-3 flex flex-wrap items-center gap-1.5">
                 <span className="text-xs font-semibold text-slate-500 mr-1">Versions:</span>
                 {request.briefs.map((b) => (
@@ -238,45 +282,70 @@ export function BriefReviewPage() {
                     {b.status === 'APPROVED' ? ' (Approved)' : ''}
                   </button>
                 ))}
+                {request.briefs.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => setShowDiffModal(true)}
+                    className="ml-2 inline-flex items-center gap-1 rounded-full border border-purple-300 bg-purple-50 px-2.5 py-0.5 text-xs font-semibold text-purple-700 hover:bg-purple-100 cursor-pointer"
+                  >
+                    <GitCompare className="h-3 w-3" />
+                    Compare Versions
+                  </button>
+                )}
               </div>
             )}
           </div>
 
-          {activeBrief && !readOnly && (
+          {activeBrief && (
             <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                disabled={!dirty || saving}
-                onClick={handleSave}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50 disabled:opacity-50 transition cursor-pointer"
-              >
-                <Save className="h-3.5 w-3.5" />
-                {saving ? 'Saving...' : dirty ? 'Save Changes' : 'Saved'}
-              </button>
+              {!readOnly && (
+                <button
+                  type="button"
+                  disabled={!dirty || saving}
+                  onClick={handleSave}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50 disabled:opacity-50 transition cursor-pointer"
+                >
+                  <Save className="h-3.5 w-3.5" />
+                  {saving ? 'Saving...' : dirty ? 'Save Changes' : 'Saved'}
+                </button>
+              )}
 
               <button
                 type="button"
-                disabled={reanalyzing || totalAnsweredCount === 0}
-                title={
-                  totalAnsweredCount === 0
-                    ? 'Wait for the client to answer clarification questions before re-analyzing'
-                    : 'Re-analyze request with client answers to create a new version'
-                }
-                onClick={handleReanalyze}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-purple-300 bg-purple-50 px-3.5 py-2 text-xs font-semibold text-purple-800 hover:bg-purple-100 disabled:opacity-50 transition cursor-pointer"
+                onClick={() => setShowNewVersionModal(true)}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50 transition cursor-pointer"
               >
-                <Sparkles className="h-3.5 w-3.5" />
-                {reanalyzing ? 'Re-analyzing...' : 'Re-analyze w/ Answers'}
+                <GitBranchPlus className="h-3.5 w-3.5 text-purple-600" />
+                Save as New Version
               </button>
 
-              <button
-                type="button"
-                onClick={() => setShowApproveModal(true)}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-emerald-700 transition cursor-pointer"
-              >
-                <CheckCircle2 className="h-3.5 w-3.5" />
-                Approve Brief
-              </button>
+              {!readOnly && (
+                <>
+                  <button
+                    type="button"
+                    disabled={reanalyzing || totalAnsweredCount === 0}
+                    title={
+                      totalAnsweredCount === 0
+                        ? 'Wait for the client to answer clarification questions before re-analyzing'
+                        : 'Re-analyze request with client answers to create a new version'
+                    }
+                    onClick={handleReanalyze}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-purple-300 bg-purple-50 px-3.5 py-2 text-xs font-semibold text-purple-800 hover:bg-purple-100 disabled:opacity-50 transition cursor-pointer"
+                  >
+                    <Sparkles className="h-3.5 w-3.5" />
+                    {reanalyzing ? 'Re-analyzing...' : 'Re-analyze w/ Answers'}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setShowApproveModal(true)}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-emerald-700 transition cursor-pointer"
+                  >
+                    <CheckCircle2 className="h-3.5 w-3.5" />
+                    Approve Brief
+                  </button>
+                </>
+              )}
             </div>
           )}
         </div>
@@ -398,6 +467,93 @@ export function BriefReviewPage() {
                 </ul>
               </section>
             )}
+          </div>
+        </div>
+      )}
+
+      {/* Round 3.1 & 3.3 Panels */}
+      {activeBrief && !reanalyzing && (
+        <div className="no-print mt-6 space-y-6">
+          <StructuredBriefPanel
+            briefId={activeBrief.id}
+            initialBrief={activeBrief.structuredBrief}
+            readOnly={readOnly}
+            onUpdated={(sb) =>
+              setRequest((prev) =>
+                prev
+                  ? {
+                      ...prev,
+                      briefs: prev.briefs.map((b) =>
+                        b.id === activeBrief.id ? { ...b, structuredBrief: sb } : b
+                      ),
+                    }
+                  : prev
+              )
+            }
+          />
+          <RiskAnalysisPanel
+            briefId={activeBrief.id}
+            initialAnalysis={activeBrief.riskAnalysis}
+            onUpdated={(ra) =>
+              setRequest((prev) =>
+                prev
+                  ? {
+                      ...prev,
+                      briefs: prev.briefs.map((b) =>
+                        b.id === activeBrief.id ? { ...b, riskAnalysis: ra } : b
+                      ),
+                    }
+                  : prev
+              )
+            }
+          />
+        </div>
+      )}
+
+      {/* Version Diff Modal */}
+      {showDiffModal && request && (
+        <VersionDiffModal
+          requestId={request.id}
+          briefs={request.briefs}
+          onClose={() => setShowDiffModal(false)}
+        />
+      )}
+
+      {/* Save as New Version Modal */}
+      {showNewVersionModal && activeBrief && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
+            <h2 className="text-lg font-bold text-slate-900">
+              Save as New Version (v{(request.briefs[0]?.version ?? activeBrief.version) + 1})
+            </h2>
+            <p className="mt-1.5 text-sm text-slate-600">
+              Retains v{activeBrief.version} in history and records your revision with change
+              attribution.
+            </p>
+            <textarea
+              rows={3}
+              value={changeSummary}
+              onChange={(e) => setChangeSummary(e.target.value)}
+              placeholder="Briefly describe what changed (e.g., Added payment gateway scope after client call)..."
+              className="mt-3 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-purple-500 focus:outline-none focus:ring-2 focus:ring-purple-200"
+            />
+            <div className="mt-4 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setShowNewVersionModal(false)}
+                className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={creatingVersion}
+                onClick={handleCreateNewVersion}
+                className="rounded-lg bg-purple-600 px-4 py-2 text-sm font-semibold text-white hover:bg-purple-700 disabled:opacity-60 cursor-pointer"
+              >
+                {creatingVersion ? 'Saving...' : 'Create Version'}
+              </button>
+            </div>
           </div>
         </div>
       )}

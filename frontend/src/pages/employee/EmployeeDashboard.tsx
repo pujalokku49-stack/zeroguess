@@ -129,6 +129,11 @@ export function EmployeeDashboard() {
                           <div className="flex flex-col gap-1">
                             <span className="font-semibold text-slate-800">
                               v{req.latestBrief.version}
+                              {typeof req.latestBrief.completenessScore === 'number' && (
+                                <span className="ml-1.5 inline-flex items-center rounded-full bg-purple-50 border border-purple-200 px-2 py-0.5 text-[10px] font-bold text-purple-700">
+                                  {req.latestBrief.completenessScore}%
+                                </span>
+                              )}
                             </span>
                             {req.latestBrief.answeredQuestionsCount > 0 && (
                               <span className="inline-flex items-center gap-1 text-indigo-700 font-medium">

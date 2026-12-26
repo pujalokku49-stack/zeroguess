@@ -1,7 +1,8 @@
 import { Request, Response } from 'express';
-import { BriefStatus, Prisma, QuestionStatus, RequestStatus, Role } from '@prisma/client';
+import { BriefStatus, ChangeSource, Prisma, QuestionStatus, RequestStatus, Role } from '@prisma/client';
 import { z } from 'zod';
 import { prisma } from '../lib/prisma';
+import { computeCompletenessScore } from '../lib/completeness';
 import { reanalyzeWithAnswers } from '../llm/analyzer';
 import { LLMAnalysisError } from '../llm/provider';
 import { BriefContent, briefContentSchema } from '../llm/schemas';
@@ -59,6 +60,7 @@ export async function listAllRequests(req: Request, res: Response): Promise<void
           id: true,
           version: true,
           status: true,
+          content: true,
           approvedAt: true,
           _count: {
             select: {
@@ -75,6 +77,9 @@ export async function listAllRequests(req: Request, res: Response): Promise<void
   res.json({
     requests: requests.map((r) => {
       const latestBrief = r.briefs[0] ?? null;
+      const completeness = latestBrief
+        ? computeCompletenessScore(latestBrief.content as unknown as BriefContent).score
+        : 0;
       return {
         id: r.id,
         title: r.title,
@@ -90,6 +95,7 @@ export async function listAllRequests(req: Request, res: Response): Promise<void
               status: latestBrief.status,
               approvedAt: latestBrief.approvedAt,
               answeredQuestionsCount: latestBrief._count.questions,
+              completenessScore: completeness,
             }
           : null,
       };
@@ -114,6 +120,9 @@ export async function getAdminRequestById(req: Request, res: Response): Promise<
         include: {
           approvedBy: {
             select: { id: true, name: true, email: true },
+          },
+          createdBy: {
+            select: { id: true, name: true },
           },
           questions: {
             orderBy: { createdAt: 'asc' },
@@ -332,6 +341,15 @@ export async function reanalyzeBrief(req: Request, res: Response): Promise<void>
           requestId: brief.requestId,
           version: nextVersion,
           content: result.brief as unknown as Prisma.InputJsonValue,
+          structuredBrief: brief.structuredBrief
+            ? (brief.structuredBrief as Prisma.InputJsonValue)
+            : undefined,
+          riskAnalysis: brief.riskAnalysis
+            ? (brief.riskAnalysis as Prisma.InputJsonValue)
+            : undefined,
+          changeSource: ChangeSource.CLIENT_RESPONSE,
+          changeSummary: `Re-analyzed with ${qaPairs.length} client clarification answer(s).`,
+          createdById: req.user?.userId ?? null,
           status: BriefStatus.READY_FOR_REVIEW,
         },
       });

@@ -207,6 +207,7 @@ export async function getOwnRequestById(req: Request, res: Response): Promise<vo
           id: true,
           version: true,
           content: true,
+          structuredBrief: true,
           status: true,
           approvedAt: true,
           approvedBy: {
@@ -265,6 +266,7 @@ export async function getOwnRequestById(req: Request, res: Response): Promise<vo
               id: approvedBrief.id,
               version: approvedBrief.version,
               content: approvedBrief.content,
+              structuredBrief: approvedBrief.structuredBrief,
               status: approvedBrief.status,
               approvedAt: approvedBrief.approvedAt,
               approvedBy: approvedBrief.approvedBy,

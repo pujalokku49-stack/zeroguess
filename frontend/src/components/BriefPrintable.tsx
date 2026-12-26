@@ -130,6 +130,48 @@ export function BriefPrintable({
         </section>
       </div>
 
+      {/* Structured Project Brief (Round 3.1) */}
+      {brief.structuredBrief && (
+        <section className="mt-8 border-t border-slate-200 pt-6 space-y-4">
+          <h3 className="text-sm font-bold text-slate-900">Structured Project Brief</h3>
+          <p className="text-sm text-slate-700 leading-relaxed">{brief.structuredBrief.overview}</p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+            {[
+              { label: 'Objectives', items: brief.structuredBrief.objectives },
+              { label: 'Confirmed Features', items: brief.structuredBrief.confirmedFeatures },
+              { label: 'Deliverables', items: brief.structuredBrief.deliverables },
+              { label: 'Agreed Deadlines', items: brief.structuredBrief.agreedDeadlines },
+              { label: 'Constraints', items: brief.structuredBrief.constraints },
+              { label: 'Dependencies', items: brief.structuredBrief.dependencies },
+              { label: 'Acceptance Criteria', items: brief.structuredBrief.acceptanceCriteria },
+            ]
+              .filter((g) => g.items.length > 0)
+              .map((g) => (
+                <div key={g.label} className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+                  <div className="font-bold uppercase text-slate-600">{g.label}</div>
+                  <ul className="mt-1.5 list-disc list-inside space-y-1 text-slate-800">
+                    {g.items.map((text, idx) => (
+                      <li key={idx}>{text}</li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+          </div>
+          {brief.structuredBrief.unresolvedItems.length > 0 && (
+            <div className="rounded-lg border border-amber-200 bg-amber-50/60 p-3.5 text-xs">
+              <div className="font-bold uppercase text-amber-800">Unresolved Items</div>
+              <ul className="mt-1.5 space-y-1 text-amber-900">
+                {brief.structuredBrief.unresolvedItems.map((u) => (
+                  <li key={u.id}>
+                    <strong>[{u.status}] {u.topic}:</strong> {u.detail}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </section>
+      )}
+
       {/* Developer Checklist */}
       {content.checklist.length > 0 && (
         <section className="mt-8 border-t border-slate-200 pt-6">

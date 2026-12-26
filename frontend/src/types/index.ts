@@ -106,10 +106,105 @@ export interface QuestionData {
   response?: ClarificationResponseData | null;
 }
 
+export type ChangeSource =
+  | 'INITIAL_ANALYSIS'
+  | 'CLIENT_RESPONSE'
+  | 'EMPLOYEE_EDIT'
+  | 'AI_BRIEF_GENERATION';
+
+export interface UnresolvedBriefItem {
+  id: string;
+  topic: string;
+  status: 'UNCLEAR' | 'MISSING';
+  detail: string;
+}
+
+export interface StructuredBrief {
+  overview: string;
+  objectives: string[];
+  confirmedFeatures: string[];
+  deliverables: string[];
+  agreedDeadlines: string[];
+  constraints: string[];
+  dependencies: string[];
+  acceptanceCriteria: string[];
+  unresolvedItems: UnresolvedBriefItem[];
+  generatedAt?: string;
+}
+
+export type RiskType =
+  | 'scope_conflict'
+  | 'dependency'
+  | 'timeline_concern'
+  | 'budget_concern'
+  | 'ambiguity_risk';
+
+export type RiskSeverity = 'high' | 'medium' | 'low';
+export type RiskStatus = 'OPEN' | 'ACKNOWLEDGED' | 'DISMISSED';
+
+export interface RiskObservation {
+  id: string;
+  type: RiskType;
+  severity: RiskSeverity;
+  title: string;
+  explanation: string;
+  suggestedAction: string;
+  relatedItemIds: string[];
+  status: RiskStatus;
+  employeeNote?: string;
+}
+
+export interface RiskAnalysis {
+  overallAssessment: string;
+  uncertaintyNote: string;
+  risks: RiskObservation[];
+  generatedAt?: string;
+}
+
+export interface DiffEntry {
+  bucket: 'confirmed' | 'unclear' | 'missing' | 'checklist';
+  id: string;
+  label: string;
+  category: string;
+  changeType: 'added' | 'modified' | 'removed';
+  before?: string;
+  after?: string;
+}
+
+export interface BriefDiffResponse {
+  from: {
+    version: number;
+    changeSource: ChangeSource;
+    changeSummary: string | null;
+    createdAt: string;
+    createdBy: { id: string; name: string } | null;
+  };
+  to: {
+    version: number;
+    changeSource: ChangeSource;
+    changeSummary: string | null;
+    createdAt: string;
+    createdBy: { id: string; name: string } | null;
+  };
+  diff: {
+    summary: { added: number; modified: number; removed: number };
+    entries: DiffEntry[];
+    projectSummaryChanged: boolean;
+    previousSummary: string;
+    currentSummary: string;
+  };
+}
+
 export interface BriefData {
   id: string;
   version: number;
   content: BriefContent;
+  structuredBrief?: StructuredBrief | null;
+  riskAnalysis?: RiskAnalysis | null;
+  changeSource?: ChangeSource;
+  changeSummary?: string | null;
+  createdBy?: { id: string; name: string } | null;
+  createdAt?: string;
   status: BriefStatus;
   approvedAt: string | null;
   approvedBy?: { id: string; name: string; email?: string } | null;
@@ -157,6 +252,7 @@ export interface AdminRequestSummary {
     status: BriefStatus;
     approvedAt: string | null;
     answeredQuestionsCount: number;
+    completenessScore?: number;
   } | null;
 }
 

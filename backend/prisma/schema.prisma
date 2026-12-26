@@ -35,6 +35,13 @@ enum QuestionStatus {
   ANSWERED
 }
 
+enum ChangeSource {
+  INITIAL_ANALYSIS
+  CLIENT_RESPONSE
+  EMPLOYEE_EDIT
+  AI_BRIEF_GENERATION
+}
+
 model User {
   id           String   @id @default(uuid())
   name         String
@@ -45,6 +52,7 @@ model User {
 
   requests        ProjectRequest[]        @relation("ClientRequests")
   approvedBriefs  Brief[]                 @relation("ApprovedBy")
+  createdBriefs   Brief[]                 @relation("BriefCreatedBy")
   askedQuestions  ClarificationQuestion[] @relation("AskedBy")
 
   @@index([role])
@@ -69,18 +77,27 @@ model ProjectRequest {
 }
 
 model Brief {
-  id           String      @id @default(uuid())
-  requestId    String
-  version      Int         @default(1)
-  content      Json
-  status       BriefStatus @default(DRAFT)
-  approvedById String?
-  approvedAt   DateTime?
-  createdAt    DateTime    @default(now())
-  updatedAt    DateTime    @updatedAt
+  id              String       @id @default(uuid())
+  requestId       String
+  version         Int          @default(1)
+  content         Json
+  // Round 3.1: AI-generated editable structured project brief
+  structuredBrief Json?
+  // Round 3.3: AI-generated scope and risk observations (employee can edit/dismiss)
+  riskAnalysis    Json?
+  // Round 3.2: Change tracking & attribution
+  changeSource    ChangeSource @default(INITIAL_ANALYSIS)
+  changeSummary   String?
+  createdById     String?
+  status          BriefStatus  @default(DRAFT)
+  approvedById    String?
+  approvedAt      DateTime?
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
 
   request    ProjectRequest          @relation(fields: [requestId], references: [id], onDelete: Cascade)
   approvedBy User?                   @relation("ApprovedBy", fields: [approvedById], references: [id], onDelete: SetNull)
+  createdBy  User?                   @relation("BriefCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
   questions  ClarificationQuestion[]
 
   @@unique([requestId, version])
